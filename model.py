@@ -1,19 +1,14 @@
-
-
-# model.py
-"""
-Data + ML utilities with technical indicators.
-"""
-
 import yfinance as yf
 import pandas as pd
 import numpy as np
 from sklearn.linear_model import LinearRegression
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import mean_squared_error
+from sklearn.preprocessing import StandardScaler
+
 import joblib
 
-# ---- Data fetch ----
+# Data fetch
 def fetch_data(symbol: str, period: str = "5y") -> pd.DataFrame:
     ticker = yf.Ticker(symbol)
     df = ticker.history(period=period)
@@ -23,7 +18,7 @@ def fetch_data(symbol: str, period: str = "5y") -> pd.DataFrame:
     df.index = pd.to_datetime(df.index)
     return df
 
-# ---- Basic features ----
+# Basic features
 def add_features(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
     df['MA10'] = df['Close'].rolling(window=10, min_periods=1).mean()
@@ -40,8 +35,9 @@ def prepare_X_y(df: pd.DataFrame):
     y = df['Target'].values
     return X, y
 
-# ---- Models ----
+# ML Models 
 def train_models(X_train: np.ndarray, y_train: np.ndarray, rf_n_estimators: int = 100):
+
     lr = LinearRegression()
     lr.fit(X_train, y_train)
     rf = RandomForestRegressor(n_estimators=rf_n_estimators, random_state=42)
@@ -59,7 +55,7 @@ def save_model(model, filename: str):
 def load_model(filename: str):
     return joblib.load(filename)
 
-# ---- Technical indicators ----
+# Technical indicators
 def sma(series: pd.Series, window: int):
     return series.rolling(window=window, min_periods=1).mean()
 
@@ -122,9 +118,8 @@ def add_technical_indicators(df: pd.DataFrame) -> pd.DataFrame:
     df.fillna(0, inplace=True)
     return df
 
-# ---- Prepare features with technicals ----
+# Prepare features with technicals 
 def prepare_X_y_tech(df: pd.DataFrame):
-    # choose a balanced subset (avoid exact duplicates)
     features = [
         'Close', 'MA10', 'MA20', 'Return', 'Volume',
         'SMA10', 'SMA20', 'EMA12', 'RSI14', 'MACD', 'MACD_Signal', 'ATR14'
@@ -134,13 +129,9 @@ def prepare_X_y_tech(df: pd.DataFrame):
     y = df['Target'].values
     return X, y
 
-# ---- Iterative multi-day prediction (unchanged) ----
+# Iterative multi-day prediction
 def _build_feature_vector_from_window(df_window: pd.DataFrame, feature_names: list):
-    """
-    Given a df_window (chronological, indexed by date) this builds a 1xN feature vector
-    matching the order in feature_names. If some technical features are missing in df_window,
-    compute them on-the-fly from Close series.
-    """
+   
     close = df_window['Close'].iloc[-1]
     # compute simple base features
     ma10 = df_window['Close'].rolling(window=10, min_periods=1).mean().iloc[-1]
@@ -150,10 +141,11 @@ def _build_feature_vector_from_window(df_window: pd.DataFrame, feature_names: li
 
     # compute additional technicals if requested
     series = df_window['Close']
-    # on-the-fly calculations (fast, using last values)
+ 
     sma10 = series.rolling(window=10, min_periods=1).mean().iloc[-1]
     sma20 = series.rolling(window=20, min_periods=1).mean().iloc[-1]
     ema12 = series.ewm(span=12, adjust=False).mean().iloc[-1]
+
     # simple RSI calc for last value
     delta = series.diff()
     up = delta.clip(lower=0)
@@ -162,18 +154,20 @@ def _build_feature_vector_from_window(df_window: pd.DataFrame, feature_names: li
     ma_down = down.ewm(com=(14-1), adjust=False).mean()
     rs = ma_up / (ma_down + 1e-9)
     rsi14 = (100 - (100 / (1 + rs))).iloc[-1]
+
     # MACD components
     ema_short = series.ewm(span=12, adjust=False).mean()
     ema_long = series.ewm(span=26, adjust=False).mean()
     macd_line = (ema_short - ema_long).iloc[-1]
     macd_signal = (ema_short - ema_long).ewm(span=9, adjust=False).mean().iloc[-1]
-    # ATR approx (use last window)
+
+    # ATR approx
     high_low = df_window['High'] - df_window['Low']
     high_close = (df_window['High'] - df_window['Close'].shift()).abs()
     low_close = (df_window['Low'] - df_window['Close'].shift()).abs()
     tr = pd.concat([high_low, high_close, low_close], axis=1).max(axis=1)
     atr14 = tr.rolling(window=14, min_periods=1).mean().iloc[-1]
-    # Bollinger not used as numeric feature here, but available if needed
+    
 
     # mapping for easy lookup
     mapping = {
@@ -197,11 +191,7 @@ def _build_feature_vector_from_window(df_window: pd.DataFrame, feature_names: li
 
 
 def predict_future_iterative(model, last_window_df: pd.DataFrame, days: int) -> pd.DataFrame:
-    """
-    Iteratively predict `days` business days ahead, building feature vectors that match training.
-    This version inspects the model to infer expected number of features using a standard feature list
-    (must match prepare_X_y_tech's feature ordering).
-    """
+   
     if last_window_df.empty:
         return pd.DataFrame()
 
@@ -212,19 +202,19 @@ def predict_future_iterative(model, last_window_df: pd.DataFrame, days: int) -> 
     ]
 
     # Determine which subset of canonical_features the trained model expects.
-    # We can't always read the exact names from the model; instead infer using model.coef_ or n_features_in_
+    
     expected_n = None
     if hasattr(model, 'n_features_in_'):
         expected_n = int(model.n_features_in_)
     else:
-        # fallback: try coef_ shape (works for LinearRegression)
+        
         if hasattr(model, 'coef_'):
             expected_n = model.coef_.shape[-1]
-    # If we couldn't detect, default to canonical length
+    
     if expected_n is None:
         expected_n = len(canonical_features)
 
-    # choose first expected_n features from canonical list (must match prepare_X_y_tech used during training)
+    
     feature_names = canonical_features[:expected_n]
 
     preds = []
@@ -239,16 +229,20 @@ def predict_future_iterative(model, last_window_df: pd.DataFrame, days: int) -> 
 
         preds.append({'Date': future_date, 'PredictedClose': pred_close})
 
-        # append predicted row so next iteration can compute indicators
+        # append predicted row to compute indicators
         new_row = {
             'Open': pred_close,
             'High': pred_close,
             'Low': pred_close,
             'Close': pred_close,
-            'Volume': df_window['Volume'].iloc[-1]  # carry last known volume
+            'Volume': df_window['Volume'].iloc[-1]  
         }
         df_window = pd.concat([df_window, pd.DataFrame(new_row, index=[future_date])])
         df_window = df_window.sort_index()
 
     future_df = pd.DataFrame(preds).set_index('Date')
     return future_df
+
+
+
+
