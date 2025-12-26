@@ -8,6 +8,17 @@ from sklearn.model_selection import train_test_split
 import model 
 
 st.set_page_config(page_title="Stock Sense", layout="wide")
+
+# session_state init
+if 'df' not in st.session_state:
+    st.session_state['df'] = None
+if 'df_featured' not in st.session_state:
+    st.session_state['df_featured'] = None
+if 'trained_models' not in st.session_state:
+    st.session_state['trained_models'] = {}
+if 'metrics' not in st.session_state:
+    st.session_state['metrics'] = {}
+
 st.title("Stock Trend Predictor — Candlesticks & Technical Indicators")
 st.write("Candlestick charts and Technical indicators")
 
@@ -33,15 +44,7 @@ run_fetch = col1.button("Fetch Data")
 run_train = col2.button("Train Models")
 run_predict = col3.button("Predict Future")
 
-# session_state init
-if 'df' not in st.session_state:
-    st.session_state['df'] = None
-if 'df_featured' not in st.session_state:
-    st.session_state['df_featured'] = None
-if 'trained_models' not in st.session_state:
-    st.session_state['trained_models'] = {}
-if 'metrics' not in st.session_state:
-    st.session_state['metrics'] = {}   
+
 
 # Fetch
 if run_fetch:
@@ -90,13 +93,13 @@ if st.session_state['df'] is not None:
         fig.add_trace(go.Scatter(x=df_plot['Date'], y=df_plot['BB_lower'], mode='lines', name='BB_lower', line=dict(width=1), opacity=0.5))
 
     fig.update_layout(title=f"{symbol.upper()} Candlestick", xaxis_title="Date", yaxis_title="Price", hovermode='x unified')
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
     # RSI plot 
     if show_rsi and 'RSI14' in df_plot.columns:
         rfig = px.line(df_plot, x='Date', y='RSI14', title="Relative Strength Index (14)")
         rfig.update_layout(yaxis=dict(range=[0,100]))
-        st.plotly_chart(rfig, use_container_width=True)
+        st.plotly_chart(rfig, width="stretch")
 
     # Stats
     col_left, col_stats = st.columns([1, 1.6])
@@ -207,5 +210,5 @@ if run_predict:
                     trace.mode = 'lines+markers'
                     trace.marker.size = 7
             fig2.update_layout(hovermode='x unified', xaxis_title='Date', yaxis_title='Price')
-            st.plotly_chart(fig2, use_container_width=True)
+            st.plotly_chart(fig2, width="stretch")
 

@@ -113,8 +113,8 @@ def add_technical_indicators(df: pd.DataFrame) -> pd.DataFrame:
     df['ATR14'] = atr(df, window=14)
 
     # forward/backfill small gaps, then fill zeros
-    df.fillna(method='ffill', inplace=True)
-    df.fillna(method='bfill', inplace=True)
+    df.ffill(inplace=True)
+    df.bfill(inplace=True)
     df.fillna(0, inplace=True)
     return df
 
