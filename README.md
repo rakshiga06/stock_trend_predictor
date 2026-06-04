@@ -12,13 +12,13 @@ This app predicts whether a stock’s closing price will move Up or Down using a
 
 🗂️ Project Structure
 STOCK_TREN_PREDICTOR/
-├── app.py                 # Streamlit app (UI + predictions)
-├── model.py               # Model logic (load, preprocess)
-├── requirements.txt       # Dependencies
-├── Dockerfile             # For containerizing the app
-├── .dockerignore          # Ignore files in Docker build
-├── INFY.NS_rf_model.joblib# Saved RandomForest model
-└── README.md              # Project documentation
+1.app.py                 # Streamlit app (UI + predictions)
+2.model.py               # Model logic (load, preprocess)
+3. requirements.txt       # Dependencies
+4. Dockerfile             # For containerizing the app
+5. .dockerignore          # Ignore files in Docker build
+6. INFY.NS_rf_model.joblib# Saved RandomForest model
+7.README.md              # Project documentation
 
 🧠 How It Works
 --User enters a stock ticker (e.g., INFY, AAPL, TSLA)
@@ -49,10 +49,6 @@ docker run -p 8501:8501 stock-app
 Now open:
 👉 http://localhost:8501
 
-
-## 📸 Screenshots
-
-![App Screenshot](screenshots/ui.png)
 
 👩‍💻 Author
 Rakshi — CSE Undergrad | ML + Web Dev
